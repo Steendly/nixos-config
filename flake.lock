@@ -273,6 +273,29 @@
         "type": "github"
       }
     },
+    "nix-home-utils": {
+      "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796002843,
+        "narHash": "sha256-mePzUMndr59Dg8TwO8QQvtS2mtfUs4p5UIJV7lYlDPQ=",
+        "owner": "JakeHPark",
+        "repo": "nix-home-utils",
+        "rev": "1474544e3098b07b6787285b23a6a55e0ea7fccc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "JakeHPark",
+        "repo": "nix-home-utils",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796009367,
@@ -297,6 +320,7 @@
         "dsearch": "dsearch",
         "dux-greeter": "dux-greeter",
         "home-manager": "home-manager",
+        "nix-home-utils": "nix-home-utils",
         "nixpkgs": "nixpkgs"
       }
     }

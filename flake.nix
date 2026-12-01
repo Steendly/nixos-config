@@ -45,6 +45,12 @@
       url = "github:duxlabs-dev/dux-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    
+    nix-home-utils = {
+      url = "github:JakeHPark/nix-home-utils";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs = {nixpkgs, ... }@inputs:
