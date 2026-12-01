@@ -14,7 +14,5 @@
 
   hostSpec = {
     username = "azcos";
-    stateVersion = "26.05";
   };
-
 }

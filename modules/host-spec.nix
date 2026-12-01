@@ -21,7 +21,7 @@
 
     stateVersion = lib.mkOption {
       type = lib.types.str;
-      default = "26.05";
+      default = "26.11";
       description = "State version of the system";
     };
   };
