@@ -47,16 +47,6 @@ let
         intl.selected_languages = "en-US,en,fr-FR,fr";
         browser.enable_spellchecking = false;
         spellcheck.dictionaries = [ "en-US" "en" "fr-FR" "fr" ];
-
-        #  FIXME: impossible d'activer cette option, à corriger !
-        #  Enable Shields Aggressive option
-        #  profile.content_settings.exceptions = {
-        #    shieldsAds."*,*".setting = 2;
-        #    trackers."*,*".setting = 2;
-        #    cosmeticFilteringV2."*,*".setting = {
-        #      cosmeticFilteringV2 = 1;
-        #    };
-        #  };
       };
     };
   };
@@ -119,7 +109,6 @@ let
       xdg.desktopEntries."brave-webapp-${sanitized}" = {
         inherit name;
 
-        # RAJOUTER LE BON PROFIL !!!
         exec = ''"${config.home.profileDirectory}/bin/brave-origin-${sanitized}" --start-maximized --app="${url}"'';
 
         icon = "${icon}";
