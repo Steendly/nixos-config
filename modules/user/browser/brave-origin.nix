@@ -2,23 +2,26 @@
 
 let
   cfg = config.programs.brave-origin;
+
   configDir = "${config.xdg.configHome}/BraveSoftware/Brave-Origin";
+  configPreferencesDir = "${configDir}/Default/Preferences";
+  configLocalStateDir = "${configDir}/Local State";
 
   settings = {
     bravePreferences-Default-settings = {
-      path = "${configDir}/Default/Preferences";
+      path = configPreferencesDir;
       options = cfg.settings.preferences;
     };
 
     braveLocalState-settings = {
-      path = "${configDir}/Local State";
+      path = configLocalStateDir;
       options = cfg.settings.localState;
     };
   };
 
   profilesSettings = lib.mapAttrs' (name: profile:
     lib.nameValuePair "bravePreferences-${name}-settings" {
-      path = "${configDir}/${profile.path}/Preferences";
+      path = configPreferencesDir;
       options = profile.settings;
     }
   ) (
@@ -28,7 +31,7 @@ let
 
   profilesInformations = lib.mapAttrs' (name: profile:
     lib.nameValuePair "braveLocalState-${name}-informations" {
-      path = "${configDir}/Local State";
+      path = configLocalStateDir;
       options = {
         profile.info_cache.${profile.path}.name = profile.displayName;
       };
@@ -37,6 +40,32 @@ let
     lib.filterAttrs (name: profile: profile.path != "Default") 
     cfg.profiles
   );
+
+  webAppsInformations = lib.mapAttrs' (name: webapp:
+    lib.nameValuePair "braveLocalState-WebApps-${name}" {
+      path = configLocalStateDir;
+      options = {
+        profile.info_cache.${webapp.path}.name = webapp.displayName;
+      };
+    }
+  ) (
+    lib.filterAttrs (name: webapp: webapp.path != "Default") 
+    cfg.webApps
+  );
+
+  webAppsDesktopEntries = lib.mapAttrs' (name: webapp:
+    lib.nameValuePair "brave-WebApps-${name}" {
+      name = webapp.displayName;
+      exec = ''"${config.home.profileDirectory}/bin/brave-origin" --profile-directory=${webapp.path} --start-maximized --app="${webapp.url}"'';
+      # icon = webapp.icon;
+      terminal = false;
+      type = "Application";
+      categories = [ "Network" "WebBrowser" ];
+    }
+  ) (
+    lib.filterAttrs (name: webapp: webapp.path != "Default") 
+    cfg.webApps
+  );
 in
 {
   imports = [
@@ -44,6 +73,22 @@ in
   ];
 
   options.programs.brave-origin = {
+    settings = lib.mkOption {
+      type = lib.types.submodule {
+        options = {
+          preferences = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = {};
+          };
+
+          localState = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = {};
+          };
+        };
+      };
+    };
+
     profiles = lib.mkOption { 
       type = lib.types.attrsOf (lib.types.submodule ({name, ...}: { 
         options = { # https://nix.dev/tutorials/module-system/deep-dive.html#id31
@@ -64,28 +109,42 @@ in
         };
       }));
     };
-    
-    settings = lib.mkOption {
-      type = lib.types.submodule {
+
+    webApps = lib.mkOption {
+      type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
         options = {
-          preferences = lib.mkOption {
-            type = lib.types.attrsOf lib.types.anything;
-            default = {};
+          url = lib.mkOption {
+            type = lib.types.str;
+            description = "Web application URL.";
           };
 
-          localState = lib.mkOption {
-            type = lib.types.attrsOf lib.types.anything;
-            default = {};
+          displayName = lib.mkOption {
+            type = lib.types.str;
+            default = name;
+          };
+
+          path = lib.mkOption {
+            type = lib.types.str;
+            default = name;
+          };
+
+          icon = lib.mkOption {
+            type = lib.types.nullOr lib.types.path;
+            default = null;
+            description = "Optional application icon.";
           };
         };
-      };
+      }));
     };
   };
 
   config = lib.mkIf cfg.enable {
-    nix-home-utils.patches.json = 
+    nix-home-utils.patches.json =
+      settings //
       profilesSettings // 
       profilesInformations //
-      settings;
+      webAppsInformations;
+    
+    xdg.desktopEntries = webAppsDesktopEntries;
   };
 }
