@@ -7,6 +7,23 @@ let
   configPreferencesDir = "${configDir}/Default/Preferences";
   configLocalStateDir = "${configDir}/Local State";
 
+  iconDir = ../../../assets/icons;
+
+  # For later use...
+  fetchFavicon = name: url: sha256:
+    let
+      domain = builtins.elemAt (
+        builtins.match
+          "https://([[:alnum:]-]+\\.)*([[:alnum:]-]+\\.[[:alnum:]-]+)(/.*)?"
+          url
+      ) 1;
+    in
+    pkgs.fetchurl {
+      url = "https://www.google.com/s2/favicons?domain=${domain}&sz=256";
+      name = "${name}-favicon.png";
+      inherit sha256;
+    };
+
   settings = {
     bravePreferences-Default-settings = {
       path = configPreferencesDir;
@@ -57,7 +74,7 @@ let
     lib.nameValuePair "brave-WebApps-${name}" {
       name = webapp.displayName;
       exec = ''"${config.home.profileDirectory}/bin/brave-origin" --profile-directory=${webapp.path} --start-maximized --app="${webapp.url}"'';
-      # icon = webapp.icon;
+      icon = "${iconDir}/${webapp.iconPath}";
       terminal = false;
       type = "Application";
       categories = [ "Network" "WebBrowser" ];
@@ -128,10 +145,8 @@ in
             default = name;
           };
 
-          icon = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
-            default = null;
-            description = "Optional application icon.";
+          iconPath = lib.mkOption {
+            type = lib.types.str;
           };
         };
       }));
