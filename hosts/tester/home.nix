@@ -3,7 +3,6 @@
 {
   imports = [
     ../../modules/user/dux
-
     ../../modules/user/browser/brave-origin.nix
   ];
 
@@ -29,6 +28,13 @@
           # Disable X (previously Twitter) embedded tweets
           twitter_embed_default = false;
         };
+      };
+    };
+
+    webApps = {
+      WhatsApp = {
+        url = "https://web.whatsapp.com";
+        iconPath = "whatsapp.png";
       };
     };
 

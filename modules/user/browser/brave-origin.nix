@@ -9,6 +9,9 @@ let
 
   iconDir = ../../../assets/icons;
 
+  profilesPathList = lib.mapAttrsToList (name: profile: profile.path) cfg.profiles;
+  webAppsPathList = lib.mapAttrsToList (name: webapp: webapp.path) cfg.webApps;
+
   # For later use...
   fetchFavicon = name: url: sha256:
     let
@@ -41,10 +44,7 @@ let
       path = configPreferencesDir;
       options = profile.settings;
     }
-  ) (
-    lib.filterAttrs (name: profile: profile.path != "Default") 
-    cfg.profiles
-  );
+  ) cfg.profiles;
 
   profilesInformations = lib.mapAttrs' (name: profile:
     lib.nameValuePair "braveLocalState-${name}-informations" {
@@ -53,10 +53,7 @@ let
         profile.info_cache.${profile.path}.name = profile.displayName;
       };
     }
-  ) (
-    lib.filterAttrs (name: profile: profile.path != "Default") 
-    cfg.profiles
-  );
+  ) cfg.profiles;
 
   webAppsInformations = lib.mapAttrs' (name: webapp:
     lib.nameValuePair "braveLocalState-WebApps-${name}" {
@@ -65,10 +62,7 @@ let
         profile.info_cache.${webapp.path}.name = webapp.displayName;
       };
     }
-  ) (
-    lib.filterAttrs (name: webapp: webapp.path != "Default") 
-    cfg.webApps
-  );
+  ) cfg.webApps;
 
   webAppsDesktopEntries = lib.mapAttrs' (name: webapp:
     lib.nameValuePair "brave-WebApps-${name}" {
@@ -79,10 +73,7 @@ let
       type = "Application";
       categories = [ "Network" "WebBrowser" ];
     }
-  ) (
-    lib.filterAttrs (name: webapp: webapp.path != "Default") 
-    cfg.webApps
-  );
+  ) cfg.webApps;
 in
 {
   imports = [
@@ -161,5 +152,37 @@ in
       webAppsInformations;
     
     xdg.desktopEntries = webAppsDesktopEntries;
+
+    assertions = [
+      {
+        assertion = !(builtins.elem "Default" profilesPathList);
+        message = "A profile cannot have 'Default' as the value for the option 'profiles.<name>.path'!";
+      }
+
+      {
+        assertion = !(builtins.elem "Default" webAppsPathList);
+        message = "A webApp cannot have 'Default' as the value for the option 'webApps.<name>.path'!";
+      }
+
+      {
+        assertion = lib.lists.allUnique profilesPathList;
+        message = "Two profiles have the same value for the 'profiles.<name>.path' option!";
+      }
+
+      {
+        assertion = lib.lists.allUnique webAppsPathList;
+        message = "Two webApps have the same value for the 'webApps.<name>.path' option!";
+      }
+
+      {
+        assertion = lib.lists.allUnique (profilesPathList ++ webAppsPathList);
+        message = "A profile and a webApp share the same value for their options: 'profiles.<name>.path' and 'webApps.<name>.path'!";
+      }
+    ];
   };
+
+  # nix eval --json .#nixosConfigurations.tester.config.home-manager.users.azcos.debugVar
+  # options.debugVar = lib.mkOption {
+  #  default = profilesPathList;
+  # };
 }
