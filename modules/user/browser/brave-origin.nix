@@ -1,4 +1,4 @@
-{ inputs, config, lib, pkgs, ... }:
+{ inputs, config, lib, ... }:
 
 let
   cfg = config.programs.brave-origin;
@@ -11,42 +11,84 @@ let
   profilesPathList = lib.mapAttrsToList (name: profile: profile.path) cfg.profiles;
   webAppsPathList = lib.mapAttrsToList (name: webapp: webapp.path) cfg.webApps;
 
-  # For later use...
-  # TO FIX:
-  # - invalid regex
-  # - builtins.match can return null, we need to check that and throw an error
-  # - return icon with a background
-  # - use duckduckgo services, not Google
-  fetchFavicon = name: url: sha256:
-    let
-      domain = builtins.elemAt (
-        builtins.match
-          "https://([[:alnum:]-]+\\.)*([[:alnum:]-]+\\.[[:alnum:]-]+)(/.*)?"
-          url
-      ) 1;
-    in
-    pkgs.fetchurl {
-      url = "https://www.google.com/s2/favicons?domain=${domain}&sz=256";
-      name = "${name}-favicon.png";
-      inherit sha256;
+  defaultMandatorySettings = {
+    preferences = {
+      # Enable HTTPS only mode
+      https_only_mode_enabled = true;
+
+      # Disable JavaScript optimization
+      profile.default_content_setting_values.javascript_optimizer = 2;
+
+      # Disable non-proxied UDP IP Handling for WebRTC
+      webrtc.ip_handling_policy = "disable_non_proxied_udp";
+
+      # Disable Brave Translate
+      translate.enabled = false;
+
+      # Disable Password manager
+      credentials_enable_service = false;
+      credentials_enable_autosignin = false;
+      profile.password_manager_leak_detection = false;
+
+      # Disable Payments Autofill
+      autofill.credit_card_enabled = false;
+      autofill.payment_cvc_storage = false;
+      payments.can_make_payment_enabled = false;
+
+      # Disable Contact Info Autofill
+      autofill.profile_enabled = false;
+
+      # Disable Autofill in private windows
+      brave.autofill_private_windows = false;
+
+      # Hide Home Button
+      browser.show_home_button = false;
+
+      # Ask where to save downloaded files
+      download.prompt_for_download = true;
+
+      # Restore previous windows
+      session.restore_on_startup = 1;
+
+      # Languages and Spell checking
+      intl.selected_languages = "en-US,en,fr-FR,fr";
+      browser.enable_spellchecking = true;
+      spellcheck.dictionaries = [ "en-US" "en" "fr-FR" "fr" ];
     };
+
+    localState = {
+      brave.shields = {
+        # Disable Facebook logins and embedded posts
+        fb_embed_default = false;
+
+        # Disable X (previously Twitter) embedded tweets
+        twitter_embed_default = false;
+      };
+    };
+  };
+
+  mergeWithMandatorySettings = settings: mandatorySettings:
+    if cfg.mandatorySettings.enable then
+      lib.recursiveUpdate settings mandatorySettings
+    else
+      settings;
 
   settings = {
     bravePreferences-Default-settings = {
       path = "${configDir}/Default/Preferences";
-      options = cfg.settings.preferences;
+      options = mergeWithMandatorySettings cfg.settings.preferences cfg.mandatorySettings.preferences;
     };
 
     braveLocalState-settings = {
       path = configLocalStateDir;
-      options = cfg.settings.localState;
+      options = mergeWithMandatorySettings cfg.settings.localState cfg.mandatorySettings.localState;
     };
   };
 
   profilesSettings = lib.mapAttrs' (name: profile:
     lib.nameValuePair "bravePreferences-${name}-settings" {
       path = "${configDir}/${profile.path}/Preferences";
-      options = profile.settings;
+      options = mergeWithMandatorySettings profile.settings cfg.mandatorySettings.preferences;
     }
   ) cfg.profiles;
 
@@ -58,6 +100,17 @@ let
       };
     }
   ) cfg.profiles;
+
+  webAppsSettings =
+    if cfg.mandatorySettings.enable then
+      lib.mapAttrs' (name: webapp:
+        lib.nameValuePair "bravePreferences-WebApps-${name}" {
+          path = "${configDir}/${webapp.path}/Preferences";
+          options = cfg.mandatorySettings.preferences;
+        }
+      ) cfg.webApps
+    else
+      {};
 
   webAppsInformations = lib.mapAttrs' (name: webapp:
     lib.nameValuePair "braveLocalState-WebApps-${name}" {
@@ -104,6 +157,24 @@ in
           localState = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
             default = {};
+          };
+        };
+      };
+    };
+
+    mandatorySettings = lib.mkOption {
+      type = lib.types.submodule {
+        options = {
+          enable = lib.mkEnableOption "defaultSettings";
+
+          preferences = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = defaultMandatorySettings.preferences;
+          };
+
+          localState = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = defaultMandatorySettings.localState;
           };
         };
       };
@@ -161,11 +232,27 @@ in
       settings //
       profilesSettings // 
       profilesInformations //
+      webAppsSettings //
       webAppsInformations;
     
     xdg.desktopEntries = webAppsDesktopEntries;
 
     assertions = [
+      {
+        assertion = !(builtins.hasAttr "Default" cfg.profiles);
+        message = "The profile name 'Default' is reserved!";
+      }
+
+      {
+        assertion = builtins.all (name: builtins.match "^[a-zA-Z0-9_-]+$" name != null) (builtins.attrNames cfg.profiles);
+        message = "The option 'profiles.<name>' must only contain alphanumeric characters, '_' or '-'!";
+      }
+
+      {
+        assertion = builtins.all (name: builtins.match "^[a-zA-Z0-9_-]+$" name != null) (builtins.attrNames cfg.webApps);
+        message = "The option 'webApps.<name>' must only contain alphanumeric characters, '_' or '-'!";
+      }
+
       {
         assertion = !(builtins.elem "Default" profilesPathList);
         message = "The 'profiles.<name>.path' option cannot have 'Default' as its value!";
@@ -205,6 +292,6 @@ in
 
   # nix eval --json .#nixosConfigurations.tester.config.home-manager.users.azcos.debugVar
   # options.debugVar = lib.mkOption {
-  #  default = profilesPathList;
+  #  default = tester;
   # };
 }
