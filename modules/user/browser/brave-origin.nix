@@ -13,6 +13,19 @@ let
 
   defaultMandatorySettings = {
     preferences = {
+      # Set Brave Search as default search engine
+      default_search_provider_data.template_url_data = {
+        id = "2";
+        short_name = "Brave";
+        keyword = ":br";
+        prepopulate_id = 550;
+        url = "https://search.brave.com/search?q={searchTerms}&source=desktop";
+        suggestions_url = "https://search.brave.com/api/suggest?q={searchTerms}&rich=true&rich_verticals=true&source=desktop";
+        favicon_url = "https://cdn.search.brave.com/serp/v3/_app/immutable/assets/favicon.CVXAaejQ.svg";
+        input_encodings = [ "UTF-8" ];
+        safe_for_autoreplace = true;
+      };
+
       # Enable HTTPS only mode
       https_only_mode_enabled = true;
 

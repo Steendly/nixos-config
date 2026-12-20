@@ -7,7 +7,7 @@
   ];
 
   programs.brave-origin = {
-    enable = false;
+    enable = true;
 
     mandatorySettings.enable = true;
 
