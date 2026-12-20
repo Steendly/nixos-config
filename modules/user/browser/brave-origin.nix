@@ -4,15 +4,19 @@ let
   cfg = config.programs.brave-origin;
 
   configDir = "${config.xdg.configHome}/BraveSoftware/Brave-Origin";
-  configPreferencesDir = "${configDir}/Default/Preferences";
   configLocalStateDir = "${configDir}/Local State";
 
-  iconDir = ../../../assets/icons;
+  iconDir = ../../../assets/icons; # provisoire, trouve une autre méthode plus tard
 
   profilesPathList = lib.mapAttrsToList (name: profile: profile.path) cfg.profiles;
   webAppsPathList = lib.mapAttrsToList (name: webapp: webapp.path) cfg.webApps;
 
   # For later use...
+  # TO FIX:
+  # - invalid regex
+  # - builtins.match can return null, we need to check that and throw an error
+  # - return icon with a background
+  # - use duckduckgo services, not Google
   fetchFavicon = name: url: sha256:
     let
       domain = builtins.elemAt (
@@ -29,7 +33,7 @@ let
 
   settings = {
     bravePreferences-Default-settings = {
-      path = configPreferencesDir;
+      path = "${configDir}/Default/Preferences";
       options = cfg.settings.preferences;
     };
 
@@ -41,7 +45,7 @@ let
 
   profilesSettings = lib.mapAttrs' (name: profile:
     lib.nameValuePair "bravePreferences-${name}-settings" {
-      path = configPreferencesDir;
+      path = "${configDir}/${profile.path}/Preferences";
       options = profile.settings;
     }
   ) cfg.profiles;
@@ -67,8 +71,16 @@ let
   webAppsDesktopEntries = lib.mapAttrs' (name: webapp:
     lib.nameValuePair "brave-WebApps-${name}" {
       name = webapp.displayName;
-      exec = ''"${config.home.profileDirectory}/bin/brave-origin" --profile-directory=${webapp.path} --start-maximized --app="${webapp.url}"'';
-      icon = "${iconDir}/${webapp.iconPath}";
+
+      exec = lib.concatStringsSep " " [
+        "${config.home.profileDirectory}/bin/brave-origin"
+        "--profile-directory=${webapp.path}"
+        "--start-maximized"
+        "--app=${webapp.url}"
+      ];
+
+      icon = "${iconDir}/${webapp.icon}";
+
       terminal = false;
       type = "Application";
       categories = [ "Network" "WebBrowser" ];
@@ -136,7 +148,7 @@ in
             default = name;
           };
 
-          iconPath = lib.mkOption {
+          icon = lib.mkOption {
             type = lib.types.str;
           };
         };
@@ -156,12 +168,22 @@ in
     assertions = [
       {
         assertion = !(builtins.elem "Default" profilesPathList);
-        message = "A profile cannot have 'Default' as the value for the option 'profiles.<name>.path'!";
+        message = "The 'profiles.<name>.path' option cannot have 'Default' as its value!";
       }
 
       {
         assertion = !(builtins.elem "Default" webAppsPathList);
-        message = "A webApp cannot have 'Default' as the value for the option 'webApps.<name>.path'!";
+        message = "The 'webApps.<name>.path' option cannot have 'Default' as its value!";
+      }
+
+      {
+        assertion = builtins.all (webapp: builtins.match "^[a-zA-Z0-9_-]+$" webapp != null) webAppsPathList;
+        message = "The option 'webApps.<name>.path' must only contain alphanumeric characters, '_' or '-'!";
+      }
+
+      {
+        assertion = builtins.all (profile: builtins.match "^[a-zA-Z0-9_-]+$" profile != null) profilesPathList;
+        message = "The option 'profiles.<name>.path' must only contain alphanumeric characters, '_' or '-'!";
       }
 
       {

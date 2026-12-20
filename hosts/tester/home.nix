@@ -34,7 +34,7 @@
     webApps = {
       WhatsApp = {
         url = "https://web.whatsapp.com";
-        iconPath = "whatsapp.png";
+        icon = "whatsapp.png";
       };
     };
 
