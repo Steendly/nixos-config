@@ -6,8 +6,6 @@ let
   configDir = "${config.xdg.configHome}/BraveSoftware/Brave-Origin";
   configLocalStateDir = "${configDir}/Local State";
 
-  iconDir = ../../../assets/icons; # provisoire, trouve une autre méthode plus tard
-
   profilesPathList = lib.mapAttrsToList (name: profile: profile.path) cfg.profiles;
   webAppsPathList = lib.mapAttrsToList (name: webapp: webapp.path) cfg.webApps;
 
@@ -145,7 +143,7 @@ let
         "--app=${webapp.url}"
       ];
 
-      icon = "${iconDir}/${webapp.icon}";
+      icon = webapp.icon;
 
       terminal = false;
       type = "Application";
@@ -164,11 +162,13 @@ in
         options = {
           preferences = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            description = "Settings to apply to the default profile's Preferences file.";
             default = {};
           };
 
           localState = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            description = "Settings to apply to the Local State file.";
             default = {};
           };
         };
@@ -182,11 +182,13 @@ in
 
           preferences = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            description = "Mandatory settings to apply to the Preferences file for all profiles.";
             default = defaultMandatorySettings.preferences;
           };
 
           localState = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            description = "Mandatory settings to apply to the Local State file.";
             default = defaultMandatorySettings.localState;
           };
         };
@@ -198,16 +200,19 @@ in
         options = { # https://nix.dev/tutorials/module-system/deep-dive.html#id31
           displayName = lib.mkOption {
             type = lib.types.str;
+            description = "Display name of the profile.";
             default = name;
           };
 
           path = lib.mkOption {
             type = lib.types.str;
+            description = "Relative path of the profile in the browser directory.";
             default = name;
           };
 
           settings = lib.mkOption {
             type = lib.types.attrsOf lib.types.anything;
+            description = "Settings to apply to the profile's Preferences file.";
             default = {};
           };
         };
@@ -219,21 +224,24 @@ in
         options = {
           url = lib.mkOption {
             type = lib.types.str;
-            description = "Web application URL.";
+            description = "Web app URL.";
           };
 
           displayName = lib.mkOption {
             type = lib.types.str;
+            description = "Display name of the web app.";
             default = name;
           };
 
           path = lib.mkOption {
             type = lib.types.str;
+            description = "Relative path of the web app in the browser directory.";
             default = name;
           };
 
           icon = lib.mkOption {
-            type = lib.types.str;
+            type = lib.types.path;
+            description = "Path to the web app icon file.";
           };
         };
       }));

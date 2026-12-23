@@ -11,12 +11,12 @@
 
     mandatorySettings.enable = true;
 
-    webApps = {
-      WhatsApp = {
-        url = "https://web.whatsapp.com";
-        icon = "whatsapp.png";
-      };
-    };
+    # webApps = {
+    #  WhatsApp = {
+    #    url = "https://web.whatsapp.com";
+    #    icon = ../../assets/icons/whatsapp.png;
+    #  };
+    # };
 
     extensions = [
       { id = "oboonakemofpalcgghocfoadofidjkkk"; } # KeepassXC
