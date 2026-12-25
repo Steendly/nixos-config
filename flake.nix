@@ -16,6 +16,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
+    nixos-hardware = {
+      url = "github:NixOS/nixos-hardware/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -53,7 +58,7 @@
     };
   };
 
-  outputs = {nixpkgs, ... }@inputs:
+  outputs = {self, nixpkgs, ... }@inputs:
     let
       mkHost = hostname:
         nixpkgs.lib.nixosSystem {
@@ -65,9 +70,15 @@
             ./hosts/${hostname}
           ];
         };
-    in {
+    in
+    {
       nixosConfigurations = {
         tester = mkHost "tester";
+        rpi-installer = mkHost "rpi-installer";
       };
+
+      # nix build -L --max-jobs auto --cores 0 .#images.rpi-installer
+      # ls -lh result/sd-image/
+      images.rpi-installer = self.nixosConfigurations.rpi-installer.config.system.build.sdImage;
     };
 }

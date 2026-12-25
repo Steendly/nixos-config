@@ -44,3 +44,4 @@ flake-regressions
 
 # some personal file temporary
 deploy.sh
+*.pub
